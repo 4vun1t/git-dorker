@@ -134,6 +134,15 @@ def strip_operators(text):
     return s
 
 
+def strip_standalone_quotes(text):
+    """Remove quotes from standalone terms, but keep quotes inside operator
+    values (intitle:, inurl:, ext:, etc.) so multi-word operator arguments
+    remain valid."""
+    # Negative lookbehind: if the opening " is preceded by word-char + colon
+    # (e.g. intitle:"index of") the quotes are kept.
+    return re.sub(r'(?<!\w:)"([^"]*)"', r'\1', text)
+
+
 def gen_variants(base_dork, base_ddg, site=None, inurl=None, custom=None):
     """Produce 2–3 query variants for a single dork.
 
@@ -167,8 +176,8 @@ def gen_variants(base_dork, base_ddg, site=None, inurl=None, custom=None):
         parts_b.append(custom)
     variants.append((" ".join(parts_b), {"google", "bing", "startpage"}))
 
-    # -- Variant C: bare keywords, no quotes/operators (DDG-friendly) --
-    bare = implicit.replace('"', '')
+    # -- Variant C: bare keywords, quotes kept only inside operator values --
+    bare = strip_standalone_quotes(implicit)
     parts_c = []
     if prefix:
         parts_c.append(prefix)
